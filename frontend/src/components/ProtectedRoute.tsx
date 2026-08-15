@@ -1,15 +1,12 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useSpotifyAuth } from '../hooks/useSpotifyAuth';
+import Spinner from './ui/Spinner';
 
 const ProtectedRoute = () => {
   const { isAuthenticated, loading } = useSpotifyAuth();
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-950">
-        <p className="text-zinc-400">Caricamento…</p>
-      </div>
-    );
+    return <Spinner label="Caricamento…" />;
   }
   return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
 };

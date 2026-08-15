@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { tokenStore } from '../api/client';
+import Spinner from '../components/ui/Spinner';
 
 // Il backend redirige qui con i JWT nel fragment (#access=…&refresh=…):
 // il fragment non finisce nei log né nei Referer.
@@ -19,11 +20,7 @@ const AuthCallbackPage = () => {
     }
   }, [navigate]);
 
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-950">
-      <p className="text-zinc-400">Accesso in corso…</p>
-    </div>
-  );
+  return <Spinner label="Accesso in corso…" />;
 };
 
 export default AuthCallbackPage;

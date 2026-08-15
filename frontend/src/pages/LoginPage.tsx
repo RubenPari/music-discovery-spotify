@@ -1,4 +1,8 @@
+import { Disc3 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import Banner from '../components/ui/Banner';
+import Button from '../components/ui/Button';
+import Panel from '../components/ui/Panel';
 import { useSpotifyAuth } from '../hooks/useSpotifyAuth';
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -12,24 +16,27 @@ const LoginPage = () => {
   const error = params.get('error');
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-950 px-4">
-      <div className="w-full max-w-sm rounded-2xl bg-zinc-900 p-8 text-center shadow-xl">
-        <h1 className="mb-2 text-2xl font-bold text-white">Music Discovery</h1>
-        <p className="mb-8 text-sm text-zinc-400">
-          Scopri nuova musica partendo dalla tua libreria Spotify.
-        </p>
-        {error && (
-          <p className="mb-4 rounded-lg bg-red-950 px-3 py-2 text-sm text-red-300">
-            {ERROR_MESSAGES[error] ?? 'Errore di accesso. Riprova.'}
+    <div className="flex min-h-screen items-center justify-center px-4 py-12">
+      <Panel className="w-full max-w-sm space-y-6 p-8 text-center">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+          <Disc3 className="h-7 w-7" aria-hidden />
+        </span>
+
+        <div className="space-y-2">
+          <h1 className="text-2xl font-bold tracking-tight">Music Discovery</h1>
+          <p className="text-sm text-muted">
+            Scopri nuova musica partendo dalla tua libreria Spotify.
           </p>
+        </div>
+
+        {error && (
+          <Banner tone="error">{ERROR_MESSAGES[error] ?? 'Errore di accesso. Riprova.'}</Banner>
         )}
-        <button
-          onClick={login}
-          className="w-full rounded-full bg-green-500 px-6 py-3 font-semibold text-black transition hover:bg-green-400"
-        >
+
+        <Button variant="primary" size="md" onClick={login} className="w-full">
           Accedi con Spotify
-        </button>
-      </div>
+        </Button>
+      </Panel>
     </div>
   );
 };
