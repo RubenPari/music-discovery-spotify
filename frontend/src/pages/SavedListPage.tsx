@@ -3,7 +3,7 @@ import SavedItemRow from '../components/SavedItemRow';
 import { STATUS_TABS, useSavedList } from '../hooks/useSavedList';
 
 const SavedListPage = () => {
-  const { status, setStatus, items, loading, error, markListened, dismiss, remove } =
+  const { status, setStatus, items, loading, loadingMore, hasMore, loadMore, error, markListened, dismiss, remove } =
     useSavedList();
 
   return (
@@ -40,17 +40,32 @@ const SavedListPage = () => {
           incuriosisce.
         </p>
       ) : (
-        <div className="space-y-3">
-          {items.map((item) => (
-            <SavedItemRow
-              key={item.id}
-              item={item}
-              onMarkListened={(i) => markListened(i).catch(() => {})}
-              onDismiss={(i) => dismiss(i).catch(() => {})}
-              onRemove={(i) => remove(i).catch(() => {})}
-            />
-          ))}
-        </div>
+        <>
+          <div className="space-y-3">
+            {items.map((item) => (
+              <SavedItemRow
+                key={item.id}
+                item={item}
+                onMarkListened={(i) => markListened(i).catch(() => {})}
+                onDismiss={(i) => dismiss(i).catch(() => {})}
+                onRemove={(i) => remove(i).catch(() => {})}
+              />
+            ))}
+          </div>
+
+          {hasMore && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={loadMore}
+                disabled={loadingMore}
+                className="rounded-full border border-zinc-700 px-4 py-2 text-sm text-zinc-200 transition hover:border-zinc-500 disabled:opacity-50"
+              >
+                {loadingMore ? 'Caricamento…' : 'Carica altri'}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
