@@ -7,16 +7,25 @@ variabile d'ambiente aggiuntiva. Ruotare JWT_SECRET invalida i token salvati
 
 import base64
 import hashlib
+from functools import lru_cache
 
 from cryptography.fernet import Fernet
 from django.conf import settings
 
-FERNET = Fernet(base64.urlsafe_b64encode(hashlib.sha256(settings.JWT_SECRET.encode()).digest()))
+
+@lru_cache(maxsize=4)
+def _get_fernet(secret: str) -> Fernet:
+    key = base64.urlsafe_b64encode(hashlib.sha256(secret.encode()).digest())
+    return Fernet(key)
+
+
+def get_fernet() -> Fernet:
+    return _get_fernet(settings.JWT_SECRET)
 
 
 def encrypt(value: str) -> str:
-    return FERNET.encrypt(value.encode()).decode()
+    return get_fernet().encrypt(value.encode()).decode()
 
 
 def decrypt(token: str) -> str:
-    return FERNET.decrypt(token.encode()).decode()
+    return get_fernet().decrypt(token.encode()).decode()
