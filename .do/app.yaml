@@ -65,7 +65,7 @@ static_sites:
 
 databases:
   - name: db
-    engine: PGSQL
+    engine: PG
     production: true
     cluster_name: music-discovery-db
     db_name: music_discovery
