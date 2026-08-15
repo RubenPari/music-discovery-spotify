@@ -31,21 +31,44 @@ class GenerateView(APIView):
 class ItemsView(APIView):
     def get(self, request):
         item_status = request.query_params.get("status", DiscoveredItem.Status.SAVED)
-        items = DiscoveredItem.objects.filter(user=request.user, status=item_status)
-        return Response({"items": DiscoveredItemSerializer(items, many=True).data})
+        try:
+            limit = min(50, max(0, int(request.query_params.get("limit", "0"))))
+        except ValueError:
+            limit = 0
+        try:
+            offset = max(0, int(request.query_params.get("offset", "0")))
+        except ValueError:
+            offset = 0
+
+        items_qs = DiscoveredItem.objects.filter(user=request.user, status=item_status)
+        total = items_qs.count()
+        if limit > 0:
+            items = items_qs[offset : offset + limit]
+        else:
+            items = items_qs[offset:]
+
+        return Response(
+            {
+                "items": DiscoveredItemSerializer(items, many=True).data,
+                "count": total,
+                "offset": offset,
+                "limit": limit or total,
+                "has_more": offset + len(items) < total,
+            }
+        )
 
     def post(self, request):
         data = DiscoveredItemInputSerializer(data=request.data)
         data.is_valid(raise_exception=True)
+        target_status = data.validated_data.get("status", DiscoveredItem.Status.SAVED)
         item, created = DiscoveredItem.objects.get_or_create(
             user=request.user,
             spotify_id=data.validated_data["spotify_id"],
             item_type=data.validated_data["item_type"],
             defaults=data.validated_data,
         )
-        # Anche se esisteva (es. dismissed), un "Salva" esplicito lo riporta a saved.
-        if item.status != DiscoveredItem.Status.SAVED:
-            item.status = DiscoveredItem.Status.SAVED
+        if not created and item.status != target_status:
+            item.status = target_status
             item.save(update_fields=["status"])
         return Response(
             DiscoveredItemSerializer(item).data,

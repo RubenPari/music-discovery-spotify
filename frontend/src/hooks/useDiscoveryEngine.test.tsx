@@ -73,21 +73,22 @@ describe('useDiscoveryEngine', () => {
     expect(result.current.items).toEqual([]);
   });
 
-  it('dismissItem persiste come dismissed e rimuove dalla griglia', async () => {
+  it('dismissItem persiste come dismissed e rimuove dalla griglia con una sola POST', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse({ items: [ITEM] }))
-      .mockResolvedValueOnce(jsonResponse({ id: 7 }, 201))
-      .mockResolvedValueOnce(jsonResponse({ id: 7, status: 'dismissed' }));
+      .mockResolvedValueOnce(jsonResponse({ id: 7, status: 'dismissed' }, 201));
     vi.stubGlobal('fetch', fetchMock);
 
     const { result } = renderHook(() => useDiscoveryEngine());
     await act(() => result.current.generate());
     await act(() => result.current.dismissItem(ITEM));
 
-    expect(fetchMock.mock.calls[2][0]).toBe('/api/discovery/items/7');
-    expect(fetchMock.mock.calls[2][1].method).toBe('PATCH');
-    expect(JSON.parse(fetchMock.mock.calls[2][1].body as string)).toEqual({
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/discovery/items');
+    expect(fetchMock.mock.calls[1][1].method).toBe('POST');
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body as string)).toMatchObject({
+      spotify_id: 't1',
       status: 'dismissed',
     });
     await waitFor(() => expect(result.current.items).toEqual([]));

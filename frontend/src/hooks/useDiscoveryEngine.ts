@@ -30,10 +30,6 @@ export const DEFAULT_FILTERS: DiscoveryFilters = {
   popularity_max: 100,
 };
 
-interface SavedItemResponse {
-  id: number;
-}
-
 export const useDiscoveryEngine = () => {
   const [filters, setFilters] = useState<DiscoveryFilters>(DEFAULT_FILTERS);
   const [items, setItems] = useState<DiscoveryItem[]>([]);
@@ -80,13 +76,9 @@ export const useDiscoveryEngine = () => {
   const dismissItem = useCallback(
     async (item: DiscoveryItem) => {
       // "Scarta" persiste l'item come dismissed: non verrà più riproposto.
-      const saved = await apiJson<SavedItemResponse>('/api/discovery/items', {
+      await apiJson('/api/discovery/items', {
         method: 'POST',
-        body: JSON.stringify(item),
-      });
-      await apiJson(`/api/discovery/items/${saved.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status: 'dismissed' }),
+        body: JSON.stringify({ ...item, status: 'dismissed' }),
       });
       removeFromGrid(item);
     },

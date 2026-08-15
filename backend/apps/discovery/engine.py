@@ -6,6 +6,7 @@ SOLO GET /search e GET /artists/{id}/top-tracks. Budget per generazione:
 """
 
 import random
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
 
 from apps.accounts.spotify import SpotifyAPIClient
@@ -18,6 +19,7 @@ MAX_SEED_GENRES = 5
 MAX_CANDIDATE_ARTISTS = 15
 SEARCH_LIMIT = 50
 SCORE_JITTER = 0.15
+MAX_WORKERS = 5
 
 DEFAULT_PARAMS = {
     "novelty_weight": 0.5,
@@ -88,7 +90,7 @@ def generate_discoveries(user, params: dict) -> list[dict]:
                 if artist["name"] not in genre_carriers[genre]:
                     genre_carriers[genre].append(artist["name"])
 
-    # --- 3. Artisti candidati via Search API ---------------------------------
+    # --- 3. Artisti candidati via Search API (parallele) --------------------
     client = SpotifyAPIClient.for_user(user)
     known_artist_ids = {
         a["id"]
@@ -102,22 +104,29 @@ def generate_discoveries(user, params: dict) -> list[dict]:
     }
     year_filter = _decade_year_filter(params["decade"])
 
-    candidates: dict[str, dict] = {}
-    for genre in seed_genres:
+    def fetch_genre_artists(genre: str) -> list[dict]:
         query = f'genre:"{genre}"{year_filter}'
         page = client.get(f'/search?q={quote(query, safe="")}&type=artist&limit={SEARCH_LIMIT}')
+        found = []
         for artist in page.get("artists", {}).get("items", []):
             if artist["id"] in known_artist_ids:
                 continue
             popularity = artist.get("popularity", 0)
             if not (params["popularity_min"] <= popularity <= params["popularity_max"]):
                 continue
-            candidates.setdefault(artist["id"], {**artist, "_seed_genre": genre})
+            found.append({**artist, "_seed_genre": genre})
+        return found
+
+    candidates: dict[str, dict] = {}
+    with ThreadPoolExecutor(max_workers=min(len(seed_genres), MAX_WORKERS)) as executor:
+        for genre_artists in executor.map(fetch_genre_artists, seed_genres):
+            for artist in genre_artists:
+                candidates.setdefault(artist["id"], artist)
 
     if not candidates:
         return []
 
-    # --- 4. Campione di artisti + loro top tracks ----------------------------
+    # --- 4. Campione di artisti + loro top tracks (parallele) ----------------
     def genre_overlap(artist: dict) -> float:
         return sum(profile_weights.get(g, 0) for g in artist.get("genres", []))
 
@@ -142,15 +151,21 @@ def generate_discoveries(user, params: dict) -> list[dict]:
         DiscoveredItem.objects.filter(user=user).values_list("spotify_id", "item_type")
     )
 
-    track_candidates: list[dict] = []
-    for artist in sampled_artists:
+    def fetch_artist_tracks(artist: dict) -> list[dict]:
         top = client.get(f"/artists/{artist['id']}/top-tracks")
+        found = []
         for track in top.get("tracks", []):
             if track["id"] in known_track_ids:
                 continue
             if (track["id"], "track") in already_discovered:
                 continue
-            track_candidates.append({**track, "_artist": artist})
+            found.append({**track, "_artist": artist})
+        return found
+
+    track_candidates: list[dict] = []
+    with ThreadPoolExecutor(max_workers=min(len(sampled_artists), MAX_WORKERS)) as executor:
+        for tracks in executor.map(fetch_artist_tracks, sampled_artists):
+            track_candidates.extend(tracks)
 
     artist_candidates = [
         a for a in sampled_artists if (a["id"], "artist") not in already_discovered

@@ -28,7 +28,7 @@ class GenerateParamsSerializer(serializers.Serializer):
 
 
 class DiscoveredItemInputSerializer(serializers.Serializer):
-    """Un item generato, come arriva dal frontend al salvataggio."""
+    """Un item generato, come arriva dal frontend al salvataggio o scarto."""
 
     spotify_id = serializers.CharField(max_length=64)
     item_type = serializers.ChoiceField(choices=DiscoveredItem.ItemType.choices)
@@ -40,6 +40,15 @@ class DiscoveredItemInputSerializer(serializers.Serializer):
     spotify_url = serializers.URLField()
     uri = serializers.CharField(max_length=128)
     reason = serializers.CharField(max_length=255)
+    status = serializers.ChoiceField(
+        choices=[
+            DiscoveredItem.Status.SAVED,
+            DiscoveredItem.Status.DISMISSED,
+            DiscoveredItem.Status.LISTENED,
+        ],
+        required=False,
+        default=DiscoveredItem.Status.SAVED,
+    )
 
 
 class DiscoveredItemSerializer(serializers.ModelSerializer):

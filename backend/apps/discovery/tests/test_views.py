@@ -51,11 +51,31 @@ class TestItemsView:
         assert response.status_code == 200
         assert DiscoveredItem.objects.get(user=user).status == "saved"
 
+    def test_post_creates_dismissed_item(self, api, user):
+        response = api.post("/api/discovery/items", {**ITEM, "status": "dismissed"}, format="json")
+        assert response.status_code == 201
+        item = DiscoveredItem.objects.get(user=user)
+        assert item.status == "dismissed"
+        assert response.json()["status"] == "dismissed"
+
     def test_get_lists_only_requested_status(self, api, user):
         DiscoveredItem.objects.create(user=user, status="saved", **ITEM)
         DiscoveredItem.objects.create(user=user, status="listened", **{**ITEM, "spotify_id": "t2"})
         response = api.get("/api/discovery/items?status=saved")
         assert [i["spotify_id"] for i in response.json()["items"]] == ["t1"]
+
+    def test_get_supports_limit_and_offset(self, api, user):
+        for idx in range(3):
+            DiscoveredItem.objects.create(
+                user=user,
+                status="saved",
+                **{**ITEM, "spotify_id": f"t{idx + 1}", "uri": f"spotify:track:t{idx + 1}"}
+            )
+        response = api.get("/api/discovery/items?status=saved&limit=2&offset=1")
+        payload = response.json()
+        assert payload["count"] == 3
+        assert payload["has_more"] is False
+        assert {i["spotify_id"] for i in payload["items"]} == {"t2", "t1"}
 
     def test_requires_auth(self, db):
         assert APIClient().get("/api/discovery/items").status_code == 401
