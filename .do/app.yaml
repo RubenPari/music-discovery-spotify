@@ -1,0 +1,86 @@
+name: music-discovery
+region: fra
+
+alerts:
+  - rule: DEPLOYMENT_FAILED
+  - rule: DOMAIN_FAILED
+
+services:
+  - name: backend
+    git:
+      repo_clone_url: https://github.com/RubenPari/music-discovery-spotify.git
+      branch: main
+    source_dir: backend
+    dockerfile_path: backend/Dockerfile
+    http_port: 8000
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb-fixed
+    health_check:
+      http_path: /api/health
+      port: 8000
+      initial_delay_seconds: 30
+      period_seconds: 10
+      timeout_seconds: 5
+      success_threshold: 1
+      failure_threshold: 12
+    envs:
+      - key: DJANGO_DEBUG
+        scope: RUN_TIME
+        value: 'false'
+      - key: DJANGO_ALLOWED_HOSTS
+        scope: RUN_TIME
+        value: .ondigitalocean.app
+      - key: FRONTEND_URL
+        scope: RUN_TIME
+        value: ${APP_URL}
+      - key: SPOTIFY_REDIRECT_URI
+        scope: RUN_TIME
+        value: ${APP_URL}/api/auth/spotify/callback
+      - key: DATABASE_URL
+        scope: RUN_TIME
+        value: ${db.DATABASE_URL}
+      - key: JWT_SECRET
+        scope: RUN_TIME
+        type: SECRET
+        value: ${JWT_SECRET}
+      - key: SPOTIFY_CLIENT_ID
+        scope: RUN_TIME
+        type: SECRET
+        value: ${SPOTIFY_CLIENT_ID}
+      - key: SPOTIFY_CLIENT_SECRET
+        scope: RUN_TIME
+        type: SECRET
+        value: ${SPOTIFY_CLIENT_SECRET}
+
+static_sites:
+  - name: frontend
+    git:
+      repo_clone_url: https://github.com/RubenPari/music-discovery-spotify.git
+      branch: main
+    source_dir: frontend
+    environment_slug: node-js
+    build_command: npm ci && npm run build
+    output_dir: dist
+    catchall_document: index.html
+
+databases:
+  - name: db
+    engine: PGSQL
+    production: true
+    cluster_name: music-discovery-db
+    db_name: music_discovery
+    db_user: doadmin
+
+ingress:
+  rules:
+    - match:
+        path:
+          prefix: /api
+      component:
+        name: backend
+        preserve_path_prefix: true
+    - match:
+        path:
+          prefix: /
+      component:
+        name: frontend

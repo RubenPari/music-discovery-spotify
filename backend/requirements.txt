@@ -1,0 +1,16 @@
+Django>=5.1
+djangorestframework
+djangorestframework-simplejwt
+django-cors-headers
+psycopg[binary]
+dj-database-url
+cryptography
+requests
+gunicorn
+
+# Dev / test
+pytest
+pytest-django
+responses
+ruff
+black
