@@ -29,7 +29,7 @@ services:
         value: 'false'
       - key: DJANGO_ALLOWED_HOSTS
         scope: RUN_TIME
-        value: .ondigitalocean.app
+        value: '*'
       - key: FRONTEND_URL
         scope: RUN_TIME
         value: ${APP_URL}
