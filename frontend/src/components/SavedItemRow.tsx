@@ -1,5 +1,8 @@
+import { Check, ExternalLink, Music, Play, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { SavedItem } from '../hooks/useSavedList';
+import Button, { buttonClass } from './ui/Button';
+import Panel from './ui/Panel';
 
 interface Props {
   item: SavedItem;
@@ -8,61 +11,93 @@ interface Props {
   onRemove: (item: SavedItem) => void;
 }
 
+const dateFormat = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' });
+
+const formatDate = (iso: string) => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : dateFormat.format(date);
+};
+
 const SavedItemRow = ({ item, onMarkListened, onDismiss, onRemove }: Props) => {
   const [showEmbed, setShowEmbed] = useState(false);
+  const addedOn = formatDate(item.created_at);
 
   return (
-    <div className="rounded-2xl bg-zinc-900 p-4">
-      <div className="flex items-center gap-4">
+    <Panel className="p-3">
+      {/* Sotto sm le azioni vanno a capo, altrimenti schiacciano il titolo. */}
+      <div className="flex flex-wrap items-center gap-3">
         {item.image_url ? (
-          <img src={item.image_url} alt={item.name} className="h-16 w-16 rounded-xl object-cover" />
+          <img
+            src={item.image_url}
+            alt=""
+            loading="lazy"
+            className="h-14 w-14 shrink-0 rounded-xl object-cover"
+          />
         ) : (
-          <div className="h-16 w-16 rounded-xl bg-zinc-800" />
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white/5 text-faint">
+            <Music className="h-5 w-5" aria-hidden />
+          </div>
         )}
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-white">{item.name}</p>
-          {item.artist_name && <p className="truncate text-sm text-zinc-400">{item.artist_name}</p>}
-          <p className="mt-1 truncate text-xs text-zinc-500">{item.reason}</p>
+
+        <div className="min-w-0 flex-1 basis-40">
+          <p className="truncate font-semibold text-ink">{item.name}</p>
+          {item.artist_name && <p className="truncate text-sm text-muted">{item.artist_name}</p>}
+          <p className="mt-0.5 truncate text-xs text-faint">
+            {item.reason}
+            {addedOn && <span> · salvato il {addedOn}</span>}
+          </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 text-xs">
-          <button
+
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <Button
             onClick={() => setShowEmbed((v) => !v)}
-            className="rounded-full border border-zinc-700 px-2.5 py-1 text-zinc-300 transition hover:border-zinc-500"
-          >
-            {showEmbed ? 'Nascondi' : 'Ascolta'}
-          </button>
+            aria-label={showEmbed ? 'Nascondi' : 'Ascolta'}
+            title={showEmbed ? 'Nascondi' : 'Ascolta'}
+            icon={
+              showEmbed ? (
+                <X className="h-4 w-4" aria-hidden />
+              ) : (
+                <Play className="h-4 w-4" aria-hidden />
+              )
+            }
+          />
           <a
             href={item.spotify_url}
             target="_blank"
             rel="noreferrer"
-            className="rounded-full border border-zinc-700 px-2.5 py-1 text-zinc-300 transition hover:border-zinc-500"
+            aria-label="Spotify"
+            title="Apri in Spotify"
+            className={buttonClass('ghost', 'sm', true)}
           >
-            Spotify
+            <ExternalLink className="h-4 w-4" aria-hidden />
           </a>
           {item.status === 'saved' && (
             <>
-              <button
+              <Button
+                variant="primary"
                 onClick={() => onMarkListened(item)}
-                className="rounded-full bg-green-600 px-2.5 py-1 text-white transition hover:bg-green-500"
-              >
-                Segna come ascoltato
-              </button>
-              <button
+                aria-label="Segna come ascoltato"
+                title="Segna come ascoltato"
+                icon={<Check className="h-4 w-4" aria-hidden />}
+              />
+              <Button
                 onClick={() => onDismiss(item)}
-                className="rounded-full bg-zinc-800 px-2.5 py-1 text-zinc-300 transition hover:bg-zinc-700"
-              >
-                Scarta
-              </button>
+                aria-label="Scarta"
+                title="Scarta"
+                icon={<X className="h-4 w-4" aria-hidden />}
+              />
             </>
           )}
-          <button
+          <Button
+            variant="danger"
             onClick={() => onRemove(item)}
-            className="rounded-full bg-zinc-800 px-2.5 py-1 text-red-400 transition hover:bg-zinc-700"
-          >
-            Rimuovi
-          </button>
+            aria-label="Rimuovi"
+            title="Rimuovi"
+            icon={<Trash2 className="h-4 w-4" aria-hidden />}
+          />
         </div>
       </div>
+
       {showEmbed && (
         <iframe
           src={`https://open.spotify.com/embed/${item.item_type}/${item.spotify_id}`}
@@ -72,7 +107,7 @@ const SavedItemRow = ({ item, onMarkListened, onDismiss, onRemove }: Props) => {
           loading="lazy"
         />
       )}
-    </div>
+    </Panel>
   );
 };
 
