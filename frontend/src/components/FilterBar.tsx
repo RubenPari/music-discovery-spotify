@@ -1,4 +1,6 @@
 import type { DiscoveryFilters } from '../hooks/useDiscoveryEngine';
+import Panel from './ui/Panel';
+import { cx } from './ui/cx';
 
 const DECADES = Array.from({ length: 7 }, (_, i) => `${1960 + i * 10}s`);
 
@@ -10,6 +12,8 @@ interface Props {
 
 const toggleInList = (list: string[], value: string) =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+
+const RANGE_CLASS = 'w-full accent-[var(--color-accent)]';
 
 const GenreChips = ({
   genres,
@@ -28,9 +32,12 @@ const GenreChips = ({
         key={genre}
         type="button"
         onClick={() => onToggle(genre)}
-        className={`rounded-full px-2.5 py-1 text-xs transition ${
-          selected.includes(genre) ? activeClass : 'bg-zinc-800 text-zinc-400 hover:text-white'
-        }`}
+        className={cx(
+          'rounded-full border px-3 py-1 text-xs transition',
+          selected.includes(genre)
+            ? activeClass
+            : 'border-line bg-white/5 text-muted hover:border-line-strong hover:text-ink'
+        )}
       >
         {genre}
       </button>
@@ -42,10 +49,11 @@ const FilterBar = ({ filters, availableGenres, onChange }: Props) => {
   const set = (patch: Partial<DiscoveryFilters>) => onChange({ ...filters, ...patch });
 
   return (
-    <div className="space-y-4 rounded-2xl bg-zinc-900 p-4">
+    <Panel className="space-y-5 p-5">
       <div>
-        <label className="mb-1 flex justify-between text-sm text-zinc-300">
+        <label className="mb-2 flex justify-between text-sm text-muted">
           <span>Affinità</span>
+          <span className="text-accent">{Math.round(filters.novelty_weight * 100)}% novità</span>
           <span>Novità</span>
         </label>
         <input
@@ -55,21 +63,21 @@ const FilterBar = ({ filters, availableGenres, onChange }: Props) => {
           step={0.05}
           value={filters.novelty_weight}
           onChange={(e) => set({ novelty_weight: Number(e.target.value) })}
-          className="w-full accent-green-500"
+          className={RANGE_CLASS}
           aria-label="Peso novità"
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-3">
         <div>
-          <label className="mb-1 block text-sm text-zinc-300" htmlFor="decade">
+          <label className="mb-2 block text-sm text-muted" htmlFor="decade">
             Decennio
           </label>
           <select
             id="decade"
             value={filters.decade ?? ''}
             onChange={(e) => set({ decade: e.target.value || null })}
-            className="w-full rounded-lg bg-zinc-800 px-2 py-1.5 text-sm text-white"
+            className="w-full rounded-full border border-line bg-white/5 px-4 py-2 text-sm text-ink transition focus:border-accent/50"
           >
             <option value="">Tutte</option>
             {DECADES.map((d) => (
@@ -80,8 +88,8 @@ const FilterBar = ({ filters, availableGenres, onChange }: Props) => {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-sm text-zinc-300">
-            Popolarità min: {filters.popularity_min}
+          <label className="mb-2 block text-sm text-muted">
+            Popolarità min: <span className="text-ink">{filters.popularity_min}</span>
           </label>
           <input
             type="range"
@@ -91,13 +99,13 @@ const FilterBar = ({ filters, availableGenres, onChange }: Props) => {
             onChange={(e) =>
               set({ popularity_min: Math.min(Number(e.target.value), filters.popularity_max) })
             }
-            className="w-full accent-green-500"
+            className={RANGE_CLASS}
             aria-label="Popolarità minima"
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm text-zinc-300">
-            Popolarità max: {filters.popularity_max}
+          <label className="mb-2 block text-sm text-muted">
+            Popolarità max: <span className="text-ink">{filters.popularity_max}</span>
           </label>
           <input
             type="range"
@@ -107,39 +115,39 @@ const FilterBar = ({ filters, availableGenres, onChange }: Props) => {
             onChange={(e) =>
               set({ popularity_max: Math.max(Number(e.target.value), filters.popularity_min) })
             }
-            className="w-full accent-green-500"
+            className={RANGE_CLASS}
             aria-label="Popolarità massima"
           />
         </div>
       </div>
 
       {availableGenres.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <p className="mb-1 text-sm text-zinc-300">Generi da includere</p>
+            <p className="mb-2 text-sm text-muted">Generi da includere</p>
             <GenreChips
               genres={availableGenres}
               selected={filters.genres_include}
               onToggle={(genre) =>
                 set({ genres_include: toggleInList(filters.genres_include, genre) })
               }
-              activeClass="bg-green-600 text-white"
+              activeClass="border-accent/40 bg-accent-soft text-accent"
             />
           </div>
           <div>
-            <p className="mb-1 text-sm text-zinc-300">Generi da escludere</p>
+            <p className="mb-2 text-sm text-muted">Generi da escludere</p>
             <GenreChips
               genres={availableGenres}
               selected={filters.genres_exclude}
               onToggle={(genre) =>
                 set({ genres_exclude: toggleInList(filters.genres_exclude, genre) })
               }
-              activeClass="bg-red-700 text-white"
+              activeClass="border-danger/40 bg-danger-soft text-danger"
             />
           </div>
         </div>
       )}
-    </div>
+    </Panel>
   );
 };
 

@@ -1,4 +1,4 @@
-import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './hooks/useSpotifyAuth';
@@ -9,10 +9,11 @@ import LoginPage from './pages/LoginPage';
 import SavedListPage from './pages/SavedListPage';
 
 // Layout dell'area protetta: navbar + contenuto.
+// pb-28 su mobile lascia spazio alla bottom bar della Navbar.
 const ProtectedLayout = () => (
-  <div className="min-h-screen bg-zinc-950 text-zinc-100">
+  <div className="min-h-screen">
     <Navbar />
-    <main className="mx-auto max-w-6xl px-4 py-6">
+    <main className="mx-auto max-w-6xl px-4 pb-28 pt-8 sm:pb-16 sm:pt-10">
       <Outlet />
     </main>
   </div>
@@ -31,6 +32,7 @@ const App = () => (
             <Route path="/salvati" element={<SavedListPage />} />
           </Route>
         </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   </AuthProvider>
